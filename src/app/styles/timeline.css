@@ -1,0 +1,164 @@
+.timeline-page {
+  height: 100%;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-height: 0;
+}
+
+.timeline-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 22px 24px 14px;
+}
+
+.timeline-top h1 {
+  margin: 0;
+  font-family: var(--brand);
+  font-size: 24px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+
+.timeline-top p {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+  max-width: 42ch;
+  line-height: 1.4;
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.filters button {
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--muted);
+  border-radius: 999px;
+  padding: 6px 11px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.filters button[aria-pressed="true"] {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.timeline-feed {
+  overflow: auto;
+  padding: 8px 24px 24px;
+  min-height: 0;
+}
+
+.day {
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr);
+  gap: 16px;
+  margin-bottom: 8px;
+}
+
+.day-label {
+  font-size: 12px;
+  color: var(--muted);
+  padding-top: 14px;
+  position: sticky;
+  top: 0;
+}
+
+.day-list {
+  border-left: 1px solid var(--line);
+  padding-left: 18px;
+}
+
+.tl-item {
+  position: relative;
+  padding: 12px 0 14px;
+  border-bottom: 1px solid var(--line);
+  display: grid;
+  gap: 4px;
+}
+
+.tl-item:last-child {
+  border-bottom: 0;
+}
+
+.tl-item::before {
+  content: "";
+  position: absolute;
+  left: -23px;
+  top: 18px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 2px solid var(--line);
+}
+
+.tl-item[data-kind="idea"]::before {
+  border-color: var(--idea);
+}
+
+.tl-item[data-kind="chat"]::before {
+  border-color: var(--chat);
+}
+
+.tl-item[data-kind="doc"]::before {
+  border-color: var(--doc);
+}
+
+.tl-item[data-kind="link"]::before {
+  border-color: var(--link);
+}
+
+.tl-item[data-kind="note"]::before {
+  border-color: var(--note);
+}
+
+.tl-item[data-kind="voice"]::before {
+  border-color: var(--voice);
+}
+
+.tl-item-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.tl-item-top strong {
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.tl-item-top time,
+.kind {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.tl-item p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.45;
+  max-width: 62ch;
+}
+
+.related {
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--accent);
+}
+
+.empty {
+  color: var(--muted);
+  font-size: 14px;
+}

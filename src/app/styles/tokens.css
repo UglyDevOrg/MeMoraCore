@@ -1,0 +1,22 @@
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#f3f2ef, #141413);
+  --surface: light-dark(#fafaf8, #1c1c1a);
+  --ink: light-dark(#1b1b19, #ecece8);
+  --muted: light-dark(#6b6a64, #9a9993);
+  --line: light-dark(#dddcd6, #2e2e2b);
+  --accent: light-dark(#2c5f5a, #7eb5ae);
+  --accent-soft: light-dark(#e4efed, #243836);
+  --note: light-dark(#5b6b7a, #9aabba);
+  --chat: light-dark(#3f6f68, #7eb5ae);
+  --idea: light-dark(#8a6b3d, #c4a574);
+  --doc: light-dark(#5a5f78, #9aa0bc);
+  --link: light-dark(#4d6a4f, #8faf92);
+  --voice: light-dark(#6a5a78, #b0a0c4);
+  --scrollbar-track: light-dark(#e4e3df, #2a2a28);
+  --scrollbar-thumb: light-dark(#b0afa9, #8f8e88);
+  --scrollbar-thumb-hover: light-dark(#9a9993, #a8a7a1);
+  --font: "Segoe UI Variable", "Segoe UI", "SF Pro Text", ui-sans-serif, sans-serif;
+  --brand: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  --side-nav-width: 72px;
+}
