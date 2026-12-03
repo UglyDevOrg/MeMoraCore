@@ -2,26 +2,21 @@
   <a href="./README.md">English</a> · <b>Русский</b>
 </p>
 
-<p align="center">
-  <b style="font-size: 3em">MeMoraCore</b>
-</p>
-
-<p align="center">
-  <b style="font-size: 1.75em">Твоя память. Твой ИИ. Твой контроль.</b>
-</p>
-
----
+<h1 align="center">
+  MeMoraCore<br />
+  <small>Твоя память. Твой ИИ. Твой контроль.</small>
+</h1>
 
 <p align="center">
   <img src="public/logo.png" alt="MeMoraCore" width="140" height="140" />
 </p>
 
-<p align="center">
-  <b style="font-size: 1.35em">
-    Открытая система персональной AI-памяти, которая объединяет твои идеи, переписки,<br />
-    документы и знания в единое пространство с интеллектуальным поиском.
-  </b>
-</p>
+<h3 align="center">
+  Открытая система персональной AI-памяти, которая объединяет твои идеи, переписки,<br />
+  документы и знания в единое пространство с интеллектуальным поиском.
+</h3>
+
+---
 
 ### О проекте
 

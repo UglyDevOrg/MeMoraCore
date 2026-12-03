@@ -2,26 +2,21 @@
   <b>English</b> · <a href="./README.ru.md">Русский</a>
 </p>
 
-<p align="center">
-  <b style="font-size: 3em">MeMoraCore</b>
-</p>
-
-<p align="center">
-  <b style="font-size: 1.75em">Your memory. Your AI. Your control.</b>
-</p>
-
----
+<h1 align="center">
+  MeMoraCore<br />
+  <small>Your memory. Your AI. Your control.</small>
+</h1>
 
 <p align="center">
   <img src="public/logo.png" alt="MeMoraCore" width="140" height="140" />
 </p>
 
-<p align="center">
-  <b style="font-size: 1.35em">
-    An open personal AI memory system that brings your ideas, conversations,<br />
-    documents, and knowledge into one place with intelligent search.
-  </b>
-</p>
+<h3 align="center">
+  An open personal AI memory system that brings your ideas, conversations,<br />
+  documents, and knowledge into one place with intelligent search.
+</h3>
+
+---
 
 ### About
 
