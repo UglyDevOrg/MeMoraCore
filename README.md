@@ -1,26 +1,22 @@
-# MeMoraCore
-
 <p align="center">
-  <strong>Твоя память. Твой ИИ. Твой контроль.</strong>
+  <b>English</b> · <a href="./README.ru.md">Русский</a>
 </p>
 
-<p align="center">
-  Открытая система персональной AI-памяти, которая объединяет твои идеи, переписки, документы и знания в единое пространство с интеллектуальным поиском.
-</p>
+<h1 align="center">MeMoraCore</h1>
+
+<h2 align="center">Your memory. Your AI. Your control.</h2>
 
 <p align="center">
-  <strong>Бесплатно · Open Source · Локальное хранение · Собственные API-ключи</strong>
+  An open personal AI memory system that brings your ideas, conversations, documents, and knowledge into one place with intelligent search.
 </p>
 
-## 🧠 О проекте
+### About
 
-Собирай в одном месте переписки, документы, ссылки, заметки, идеи и другие материалы. Используй AI для поиска информации по смыслу, восстановления контекста и обнаружения связей между сохранёнными данными.
+Save materials from different sources, ask questions against your knowledge base, and return to important thoughts, decisions, and ideas. AI helps uncover non-obvious connections and extract useful information even from long-forgotten notes.
 
-## Стек
+### Stack
 
-- Rust — ядро
+- Rust — core
 - Tauri 2 — desktop
-- TypeScript + React — интерфейс
-- SQLite — локальная база
-
-
+- TypeScript + React — UI
+- SQLite — local database
