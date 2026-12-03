@@ -9,6 +9,8 @@ import {
 } from "../../shared/api/providers";
 import type { AskResult, ChatMessage, ChatSession } from "../../shared/api/types";
 import { IconArrowUp, IconChevron, IconPlus } from "../../shared/ui/icons";
+import { AskMarkdown } from "./AskMarkdown";
+import { MockMemoryGraph } from "./MockMemoryGraph";
 
 type Mode = "search" | "chat";
 type MenuId = "model" | "mode" | "chats" | null;
@@ -219,6 +221,8 @@ export function AskPage() {
   return (
     <section className="ask-page">
       <div className="ask-canvas">
+        <MockMemoryGraph dimmed={mode === "chat"} />
+
         {mode === "search" && loading && (
           <div className="ask-thinking is-search" aria-live="polite" aria-label="Ищу">
             <span />
@@ -229,7 +233,7 @@ export function AskPage() {
 
         {mode === "search" && !loading && result && (
           <div className="ask-result" aria-live="polite">
-            <p>{result.answer}</p>
+            <AskMarkdown content={result.answer} />
             {result.items.length > 0 && (
               <ul>
                 {result.items.map((item) => (
@@ -248,7 +252,11 @@ export function AskPage() {
             <div className="ask-chat-inner">
               {messages.map((item, index) => (
                 <div key={`${item.role}-${index}`} className={`ask-bubble is-${item.role}`}>
-                  <p>{item.content}</p>
+                  {item.role === "assistant" ? (
+                    <AskMarkdown content={item.content} />
+                  ) : (
+                    <p>{item.content}</p>
+                  )}
                 </div>
               ))}
               {loading && (

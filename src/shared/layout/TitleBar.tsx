@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type MouseEvent } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { IconPanel } from "../ui/icons";
 
@@ -48,9 +48,19 @@ export function TitleBar({ navCollapsed, onToggleNav }: TitleBarProps) {
     await getCurrentWindow().close();
   }
 
+  function onDragMouseDown(event: MouseEvent<HTMLElement>) {
+    if (event.button !== 0) return;
+    const target = event.target as HTMLElement | null;
+    if (target?.closest(".title-bar-action")) return;
+    void getCurrentWindow().startDragging();
+  }
+
   return (
-    <header className="title-bar" data-tauri-drag-region>
+    <header className="title-bar" data-tauri-drag-region onMouseDown={onDragMouseDown}>
       <div className="title-bar-left" data-tauri-drag-region>
+        <span className="title-bar-logo-wrap" data-tauri-drag-region>
+          <img className="title-bar-logo" src="/logo.png" alt="" width={20} height={20} draggable={false} />
+        </span>
         <span className="title-bar-name" data-tauri-drag-region>
           MeMoraCore
         </span>

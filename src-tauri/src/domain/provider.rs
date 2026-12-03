@@ -74,6 +74,15 @@ pub struct ProviderTestResult {
     pub message: String,
 }
 
+pub fn is_configured(meta: &ProviderMeta, config: &ProviderConfig) -> bool {
+    let model_ok = !config.model.trim().is_empty();
+    if meta.key_required {
+        !config.api_key.trim().is_empty() && model_ok
+    } else {
+        config.enabled && model_ok
+    }
+}
+
 pub fn catalog() -> Vec<ProviderMeta> {
     vec![
         ProviderMeta {

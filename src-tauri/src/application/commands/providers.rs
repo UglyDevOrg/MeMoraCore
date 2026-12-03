@@ -1,6 +1,6 @@
 use crate::domain::provider::{
-    catalog, find_meta, ActiveProviderInfo, ProviderConfig, ProviderStatus, ProviderTestResult,
-    SaveProviderInput,
+    catalog, find_meta, is_configured, ActiveProviderInfo, ProviderConfig, ProviderStatus,
+    ProviderTestResult, SaveProviderInput,
 };
 use crate::infrastructure::{llm, sqlite};
 use crate::state::AppState;
@@ -26,11 +26,7 @@ pub fn list_providers(state: State<'_, AppState>) -> Result<Vec<ProviderStatus>,
                 enabled: false,
             });
 
-        let configured = if meta.key_required {
-            !config.api_key.trim().is_empty()
-        } else {
-            config.enabled || !config.base_url.trim().is_empty()
-        };
+        let configured = is_configured(&meta, &config);
 
         out.push(ProviderStatus {
             is_active: active.as_deref() == Some(meta.id.as_str()),
@@ -56,11 +52,7 @@ pub fn get_active_provider(state: State<'_, AppState>) -> Result<ActiveProviderI
     };
     let meta = find_meta(&id).ok_or_else(|| "Неизвестный провайдер.".to_string())?;
     let config = sqlite::get_config(&conn, &id).map_err(|e| e.to_string())?;
-    let configured = if meta.key_required {
-        !config.api_key.trim().is_empty()
-    } else {
-        true
-    };
+    let configured = is_configured(&meta, &config);
     Ok(ActiveProviderInfo {
         provider_id: Some(id),
         provider_name: Some(meta.name),
@@ -105,11 +97,7 @@ pub fn save_provider(
 
     let conn = state.db.lock().map_err(|e| e.to_string())?;
     let active = sqlite::get_active_provider_id(&conn).map_err(|e| e.to_string())?;
-    let configured = if meta.key_required {
-        !config.api_key.trim().is_empty()
-    } else {
-        true
-    };
+    let configured = is_configured(&meta, &config);
 
     Ok(ProviderStatus {
         is_active: active.as_deref() == Some(meta.id.as_str()),

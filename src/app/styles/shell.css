@@ -13,13 +13,36 @@
   background: var(--surface);
   border-bottom: 1px solid var(--line);
   user-select: none;
+  app-region: drag;
+  -webkit-app-region: drag;
+}
+
+.title-bar-actions,
+.title-bar-action {
+  app-region: no-drag;
+  -webkit-app-region: no-drag;
 }
 
 .title-bar-left {
   display: flex;
   align-items: center;
+  gap: 8px;
   padding: 0 14px;
   min-width: 0;
+}
+
+.title-bar-logo-wrap {
+  display: flex;
+  align-items: center;
+  flex: 0 0 auto;
+}
+
+.title-bar-logo {
+  width: 20px;
+  height: 20px;
+  border-radius: 7px;
+  display: block;
+  pointer-events: none;
 }
 
 .title-bar-name {
@@ -141,6 +164,21 @@
   text-decoration: none;
   cursor: pointer;
   white-space: nowrap;
+  transition:
+    background-color 160ms ease,
+    color 160ms ease,
+    transform 160ms ease;
+}
+
+.nav-btn:hover:not(:disabled):not(.active) {
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+  color: var(--ink);
+  transform: translateX(2px);
+}
+
+.nav-btn.active:hover {
+  background: color-mix(in srgb, var(--accent-soft) 82%, var(--ink));
+  color: var(--accent);
 }
 
 .nav-btn svg {

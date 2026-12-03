@@ -6,7 +6,7 @@ mod state;
 use application::commands::{
     add_memory, ask_memory, chat_memory, create_chat, delete_chat, get_active_provider,
     get_chat_messages, get_settings, list_chats, list_memory, list_provider_models, list_providers,
-    save_provider, set_active_provider, set_model, test_provider,
+    mock_memory_graph, save_provider, set_active_provider, set_model, test_provider,
 };
 use state::AppState;
 use std::sync::Mutex;
@@ -41,7 +41,8 @@ pub fn run() {
             save_provider,
             set_active_provider,
             test_provider,
-            list_provider_models
+            list_provider_models,
+            mock_memory_graph
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

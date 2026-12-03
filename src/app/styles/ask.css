@@ -14,50 +14,129 @@
   inset: 0;
   width: 100%;
   height: 100%;
+  pointer-events: auto;
+  opacity: 1;
+  z-index: 0;
+  cursor: grab;
+  touch-action: none;
+}
+
+.memory-graph-canvas {
+  display: block;
+  opacity: 1;
+}
+
+.memory-graph.is-dim {
+  opacity: 0.22;
   pointer-events: none;
 }
 
+.memory-graph:active {
+  cursor: grabbing;
+}
+
 .memory-graph .edge {
-  stroke: var(--line);
+  stroke: color-mix(in srgb, var(--ink) 12%, transparent);
   stroke-width: 1;
   fill: none;
+  pointer-events: stroke;
+  cursor: pointer;
+}
+
+.memory-graph .edge.is-faded,
+.memory-graph .node-group.is-faded {
+  opacity: 0.14;
+}
+
+.memory-graph .edge.is-linked {
+  stroke: var(--accent);
+  stroke-width: 1.8;
+  opacity: 1;
+}
+
+.memory-graph .node-group {
+  pointer-events: auto;
 }
 
 .memory-graph .node {
-  fill: var(--surface);
+  stroke: transparent;
+  stroke-width: 0;
+  cursor: grab;
+  touch-action: none;
+}
+
+.memory-graph .node:active {
+  cursor: grabbing;
+}
+
+.memory-graph .node.core {
+  pointer-events: auto;
+  cursor: pointer;
+  fill: var(--accent);
+}
+
+.memory-graph .node-group.is-linked .node,
+.memory-graph .node-group.is-active .node {
+  stroke: color-mix(in srgb, var(--ink) 55%, transparent);
   stroke-width: 1.5;
+}
+
+.memory-graph .label {
+  pointer-events: none;
+  paint-order: stroke fill;
+  stroke: color-mix(in srgb, var(--bg) 82%, transparent);
+  stroke-width: 3px;
 }
 
 .n-note {
-  stroke: var(--note);
+  fill: color-mix(in srgb, var(--note) 72%, var(--bg));
 }
 
 .n-chat {
-  stroke: var(--chat);
+  fill: color-mix(in srgb, var(--chat) 72%, var(--bg));
 }
 
 .n-idea {
-  stroke: var(--idea);
+  fill: color-mix(in srgb, var(--idea) 72%, var(--bg));
 }
 
 .n-doc {
-  stroke: var(--doc);
+  fill: color-mix(in srgb, var(--doc) 72%, var(--bg));
 }
 
 .n-link {
-  stroke: var(--link);
+  fill: color-mix(in srgb, var(--link) 72%, var(--bg));
 }
 
-.memory-graph .core {
-  fill: var(--accent-soft);
-  stroke: var(--accent);
-  stroke-width: 1.5;
+.n-voice {
+  fill: color-mix(in srgb, var(--voice) 72%, var(--bg));
 }
 
 .memory-graph .label {
   fill: var(--muted);
   font-size: 10px;
   font-family: var(--font);
+}
+
+.memory-graph .node-label {
+  font-size: 9px;
+  opacity: 0.88;
+}
+
+.memory-graph .node-label.is-active,
+.memory-graph .label.is-active {
+  fill: var(--ink);
+  font-size: 10px;
+  opacity: 1;
+}
+
+.memory-graph .node-kind {
+  font-size: 8px;
+  opacity: 0.75;
+}
+
+.memory-graph .node-group.is-faded .label {
+  opacity: 0.12;
 }
 
 .ask-result {
@@ -72,6 +151,7 @@
   padding: 14px 16px;
   display: grid;
   gap: 10px;
+  z-index: 1;
 }
 
 .ask-result p {
@@ -109,6 +189,7 @@
   margin: 0;
   color: light-dark(#8a2f2f, #ef9a9a);
   font-size: 13px;
+  z-index: 1;
 }
 
 .ask-chat {
@@ -119,6 +200,7 @@
   justify-items: stretch;
   align-content: start;
   gap: 10px;
+  z-index: 1;
 }
 
 .ask-chat-inner {
@@ -155,6 +237,136 @@
   white-space: pre-wrap;
 }
 
+.ask-md {
+  font-size: 14px;
+  line-height: 1.5;
+  color: inherit;
+}
+
+.ask-md > :first-child {
+  margin-top: 0;
+}
+
+.ask-md > :last-child {
+  margin-bottom: 0;
+}
+
+.ask-md p,
+.ask-md ul,
+.ask-md ol,
+.ask-md pre,
+.ask-md blockquote,
+.ask-md table {
+  margin: 0 0 0.7em;
+}
+
+.ask-md p:last-child,
+.ask-md ul:last-child,
+.ask-md ol:last-child,
+.ask-md pre:last-child,
+.ask-md blockquote:last-child,
+.ask-md table:last-child {
+  margin-bottom: 0;
+}
+
+.ask-md h1,
+.ask-md h2,
+.ask-md h3,
+.ask-md h4 {
+  margin: 0.9em 0 0.4em;
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.35;
+  color: var(--ink);
+}
+
+.ask-md h1:first-child,
+.ask-md h2:first-child,
+.ask-md h3:first-child,
+.ask-md h4:first-child {
+  margin-top: 0;
+}
+
+.ask-md ul,
+.ask-md ol {
+  padding-left: 1.25em;
+}
+
+.ask-md li + li {
+  margin-top: 0.25em;
+}
+
+.ask-md strong {
+  font-weight: 650;
+  color: var(--ink);
+}
+
+.ask-md a {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.ask-md a:hover {
+  text-decoration: underline;
+}
+
+.ask-md code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.92em;
+  padding: 0.1em 0.35em;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+}
+
+.ask-md pre {
+  overflow: auto;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+}
+
+.ask-md pre code {
+  padding: 0;
+  background: transparent;
+}
+
+.ask-md blockquote {
+  margin-left: 0;
+  padding-left: 0.85em;
+  border-left: 2px solid var(--line);
+  color: var(--muted);
+}
+
+.ask-md table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  overflow: hidden;
+}
+
+.ask-md th,
+.ask-md td {
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+
+.ask-md th {
+  color: var(--ink);
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+}
+
+.ask-md .katex-display {
+  margin: 0.6em 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.ask-md .katex {
+  font-size: 1.05em;
+}
+
 .ask-thinking {
   justify-self: start;
   display: inline-flex;
@@ -169,6 +381,7 @@
   left: 50%;
   top: 22%;
   transform: translateX(-50%);
+  z-index: 1;
 }
 
 .ask-thinking span {
@@ -435,15 +648,6 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .memory-graph .drift {
-    animation: drift 14s ease-in-out infinite alternate;
-  }
-
-  .memory-graph .drift-2 {
-    animation-delay: -4s;
-    animation-duration: 18s;
-  }
-
   .ask-thinking span {
     animation: ask-dot 1.05s ease-in-out infinite;
   }
@@ -489,15 +693,6 @@
   to {
     opacity: 1;
     transform: translateY(0) scale(1);
-  }
-}
-
-@keyframes drift {
-  from {
-    transform: translate(0, 0);
-  }
-  to {
-    transform: translate(6px, -4px);
   }
 }
 
