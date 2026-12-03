@@ -4,19 +4,34 @@
 
 <h1 align="center">MeMoraCore</h1>
 
-<h2 align="center">Your memory. Your AI. Your control.</h2>
+<p align="center"><strong>Your memory. Your AI. Your control.</strong></p>
+
+---
 
 <p align="center">
-  An open personal AI memory system that brings your ideas, conversations, documents, and knowledge into one place with intelligent search.
+  <img src="public/logo.png" alt="MeMoraCore" width="96" height="96" />
 </p>
+
+<p align="center">
+  An open personal AI memory system that brings your ideas, conversations,<br />
+  documents, and knowledge into one place with intelligent search.
+</p>
+
+<br />
 
 ### About
 
-Save materials from different sources, ask questions against your knowledge base, and return to important thoughts, decisions, and ideas. AI helps uncover non-obvious connections and extract useful information even from long-forgotten notes.
+Save materials from different sources, ask questions against your knowledge base,  
+and return to important thoughts, decisions, and ideas.
+
+AI helps uncover non-obvious connections  
+and extract useful information even from long-forgotten notes.
 
 ### Stack
 
-- Rust — core
-- Tauri 2 — desktop
-- TypeScript + React — UI
-- SQLite — local database
+| Layer | Tech |
+| :--- | :--- |
+| Core | Rust |
+| Desktop | Tauri 2 |
+| UI | TypeScript + React |
+| Database | SQLite |
