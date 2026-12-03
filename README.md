@@ -2,43 +2,30 @@
   <b>English</b> · <a href="./README.ru.md">Русский</a>
 </p>
 
-<p align="center">
-  <strong style="font-size: 2.75em; letter-spacing: -0.02em">MeMoraCore</strong>
-</p>
+<h1 align="center">MeMoraCore</h1>
 
-<p align="center">
-  <strong style="font-size: 1.45em">Your memory. Your AI. Your control.</strong>
-</p>
+<h2 align="center">Your memory. Your AI. Your control.</h2>
+
+---
 
 <p align="center">
   <img src="public/logo.png" alt="MeMoraCore" width="140" height="140" />
 </p>
 
-<p align="center">
-  <strong style="font-size: 1.2em">
-    An open personal AI memory system that brings your ideas, conversations,<br />
-    documents, and knowledge into one place with intelligent search.
-  </strong>
-</p>
+<h3 align="center">
+  An open personal AI memory system that brings your ideas, conversations,<br />
+  documents, and knowledge into one place with intelligent search.
+</h3>
 
-<br />
+### About
 
-<p align="center"><strong>About</strong></p>
+Save materials from different sources, ask questions against your knowledge base, and return to important thoughts, decisions, and ideas. AI helps uncover non-obvious connections and extract useful information even from long-forgotten notes.
 
-<p align="center">
-  <b>Save</b> — materials from chats, docs, links, and notes<br />
-  <b>Ask</b> — your knowledge base in natural language<br />
-  <b>Return</b> — to thoughts, decisions, and ideas that matter<br />
-  <b>Discover</b> — non-obvious connections, even in long-forgotten notes
-</p>
+### Stack
 
-<br />
-
-<p align="center"><strong>Stack</strong></p>
-
-<p align="center">
-  <code>Rust</code> core ·
-  <code>Tauri 2</code> desktop ·
-  <code>TypeScript + React</code> UI ·
-  <code>SQLite</code> local DB
-</p>
+| Layer | Tech |
+| :--- | :--- |
+| Core | Rust |
+| Desktop | Tauri 2 |
+| UI | TypeScript + React |
+| Database | SQLite |
