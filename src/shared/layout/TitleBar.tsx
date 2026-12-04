@@ -1,5 +1,6 @@
 import { useEffect, useState, type MouseEvent } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
+import { useT } from "../i18n/useT";
 import { IconPanel } from "../ui/icons";
 
 type TitleBarProps = {
@@ -8,6 +9,7 @@ type TitleBarProps = {
 };
 
 export function TitleBar({ navCollapsed, onToggleNav }: TitleBarProps) {
+  const t = useT();
   const [maximized, setMaximized] = useState(false);
 
   useEffect(() => {
@@ -59,7 +61,7 @@ export function TitleBar({ navCollapsed, onToggleNav }: TitleBarProps) {
     <header className="title-bar" data-tauri-drag-region onMouseDown={onDragMouseDown}>
       <div className="title-bar-left" data-tauri-drag-region>
         <span className="title-bar-logo-wrap" data-tauri-drag-region>
-          <img className="title-bar-logo" src="/logo.png" alt="" width={20} height={20} draggable={false} />
+          <img className="title-bar-logo" src="/logo-mark.png" alt="" width={20} height={20} draggable={false} />
         </span>
         <span className="title-bar-name" data-tauri-drag-region>
           MeMoraCore
@@ -70,13 +72,19 @@ export function TitleBar({ navCollapsed, onToggleNav }: TitleBarProps) {
         <button
           type="button"
           className="title-bar-action"
-          title={navCollapsed ? "Показать панель" : "Скрыть панель"}
-          aria-label={navCollapsed ? "Показать боковую панель" : "Скрыть боковую панель"}
+          title={navCollapsed ? t("title.showPanel") : t("title.hidePanel")}
+          aria-label={navCollapsed ? t("title.showPanel") : t("title.hidePanel")}
           onClick={onToggleNav}
         >
           <IconPanel />
         </button>
-        <button type="button" className="title-bar-action" title="Свернуть" aria-label="Свернуть" onClick={minimize}>
+        <button
+          type="button"
+          className="title-bar-action"
+          title={t("title.minimize")}
+          aria-label={t("title.minimize")}
+          onClick={minimize}
+        >
           <svg viewBox="0 0 12 12" aria-hidden="true">
             <path d="M2 6h8" />
           </svg>
@@ -84,8 +92,8 @@ export function TitleBar({ navCollapsed, onToggleNav }: TitleBarProps) {
         <button
           type="button"
           className="title-bar-action"
-          title={maximized ? "Восстановить" : "Развернуть"}
-          aria-label={maximized ? "Восстановить" : "Развернуть"}
+          title={maximized ? t("title.restore") : t("title.maximize")}
+          aria-label={maximized ? t("title.restore") : t("title.maximize")}
           onClick={toggleMaximize}
         >
           {maximized ? (
@@ -101,8 +109,8 @@ export function TitleBar({ navCollapsed, onToggleNav }: TitleBarProps) {
         <button
           type="button"
           className="title-bar-action is-close"
-          title="Закрыть"
-          aria-label="Закрыть"
+          title={t("title.close")}
+          aria-label={t("title.close")}
           onClick={close}
         >
           <svg viewBox="0 0 12 12" aria-hidden="true">

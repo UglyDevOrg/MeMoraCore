@@ -1,29 +1,28 @@
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
 import { createChat, deleteChat, getChatMessages, listChats } from "../../shared/api/chats";
 import { askMemory, chatMemory } from "../../shared/api/memory";
 import {
+  clearProvider,
   listProviders,
   setActiveProvider,
   type ProviderStatus,
 } from "../../shared/api/providers";
 import type { AskResult, ChatMessage, ChatSession } from "../../shared/api/types";
+import { useT } from "../../shared/i18n/useT";
+import { IconDelete } from "../../shared/ui/IconDelete";
 import { IconArrowUp, IconChevron, IconPlus } from "../../shared/ui/icons";
+import { useSettingsModal } from "../settings/SettingsModalContext";
 import { AskMarkdown } from "./AskMarkdown";
 import { MockMemoryGraph } from "./MockMemoryGraph";
 
 type Mode = "search" | "chat";
 type MenuId = "model" | "mode" | "chats" | null;
 
-const MODE_LABEL: Record<Mode, string> = {
-  search: "Поиск",
-  chat: "Чат",
-};
-
 const ACTIVE_CHAT_KEY = "mmc.activeChatId";
 
 export function AskPage() {
-  const navigate = useNavigate();
+  const t = useT();
+  const { openSettings } = useSettingsModal();
   const [mode, setMode] = useState<Mode>("search");
   const [providers, setProviders] = useState<ProviderStatus[]>([]);
   const [chats, setChats] = useState<ChatSession[]>([]);
@@ -52,7 +51,8 @@ export function AskPage() {
   const modelLabel = active
     ? `${active.meta.name} · ${active.config.model || active.meta.defaultModel}`
     : "API";
-  const chatLabel = activeChat?.title ?? "Чаты";
+  const chatLabel = activeChat?.title ?? t("ask.chats");
+  const modeLabel = mode === "search" ? t("ask.search") : t("ask.chat");
 
   async function reloadProviders() {
     const list = await listProviders();
@@ -177,6 +177,16 @@ export function AskPage() {
     }
   }
 
+  async function onDeleteProvider(providerId: string) {
+    setError(null);
+    try {
+      await clearProvider(providerId);
+      await reloadProviders();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    }
+  }
+
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
     const text = query.trim();
@@ -195,7 +205,7 @@ export function AskPage() {
         if (!chatId) {
           chatId = await ensureChats();
         }
-        if (!chatId) throw new Error("Не удалось создать чат.");
+        if (!chatId) throw new Error(t("ask.createChatFailed"));
 
         setMessages((prev) => [...prev, { role: "user", content: text }]);
         setQuery("");
@@ -224,7 +234,7 @@ export function AskPage() {
         <MockMemoryGraph dimmed={mode === "chat"} />
 
         {mode === "search" && loading && (
-          <div className="ask-thinking is-search" aria-live="polite" aria-label="Ищу">
+          <div className="ask-thinking is-search" aria-live="polite" aria-label={t("ask.searching")}>
             <span />
             <span />
             <span />
@@ -233,17 +243,24 @@ export function AskPage() {
 
         {mode === "search" && !loading && result && (
           <div className="ask-result" aria-live="polite">
-            <AskMarkdown content={result.answer} />
-            {result.items.length > 0 && (
-              <ul>
-                {result.items.map((item) => (
-                  <li key={item.id}>
-                    <strong>{item.title}</strong>
-                    <span>{item.kind}</span>
-                  </li>
-                ))}
-              </ul>
-            )}
+            <div className="ask-result-body">
+              <AskMarkdown content={result.answer} />
+              {result.items.length > 0 && (
+                <ul>
+                  {result.items.map((item) => (
+                    <li key={item.id}>
+                      <strong>{item.title}</strong>
+                      <span>{item.kind}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+            <IconDelete
+              aria-label={t("title.close")}
+              title={t("title.close")}
+              onClick={() => setResult(null)}
+            />
           </div>
         )}
 
@@ -260,7 +277,7 @@ export function AskPage() {
                 </div>
               ))}
               {loading && (
-                <div className="ask-thinking" aria-label="Думаю">
+                <div className="ask-thinking" aria-label={t("ask.thinking")}>
                   <span />
                   <span />
                   <span />
@@ -276,21 +293,21 @@ export function AskPage() {
       <div className="ask-dock">
         <form className="ask-form" onSubmit={onSubmit}>
           <label className="sr-only" htmlFor="ask-q">
-            Запрос
+            {t("ask.submit")}
           </label>
           <input
             id="ask-q"
             type="text"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Напиши что-нибудь…"
+            placeholder={t("ask.placeholder")}
             autoComplete="off"
           />
           <button
             type="submit"
             className={loading ? "is-busy" : undefined}
             disabled={loading || !query.trim()}
-            aria-label="Спросить"
+            aria-label={t("ask.submit")}
           >
             <IconArrowUp />
           </button>
@@ -309,32 +326,41 @@ export function AskPage() {
               <IconChevron className="ask-pill-chevron" />
             </button>
             {openMenu === "model" && (
-              <div className="ask-menu" role="listbox" aria-label="Нейросеть">
+              <div className="ask-menu" role="listbox" aria-label={t("ask.model")}>
                 <button
                   type="button"
                   className="ask-menu-item ask-menu-add"
                   onClick={() => {
                     setOpenMenu(null);
-                    navigate("/settings/api");
+                    openSettings("api");
                   }}
                 >
-                  Добавить API
+                  {t("ask.addApi")}
                   <IconPlus className="ask-menu-add-icon" />
                 </button>
                 {configured.map((item) => {
                   const label = `${item.meta.name} · ${item.config.model || item.meta.defaultModel}`;
                   const selected = active?.meta.id === item.meta.id;
                   return (
-                    <button
+                    <div
                       key={item.meta.id}
-                      type="button"
-                      role="option"
-                      aria-selected={selected}
-                      className={`ask-menu-item${selected ? " is-selected" : ""}`}
-                      onClick={() => onPickProvider(item.meta.id)}
+                      className={`ask-provider-row${selected ? " is-selected" : ""}`}
                     >
-                      {label}
-                    </button>
+                      <button
+                        type="button"
+                        role="option"
+                        aria-selected={selected}
+                        className="ask-menu-item"
+                        onClick={() => onPickProvider(item.meta.id)}
+                      >
+                        {label}
+                      </button>
+                      <IconDelete
+                        aria-label={`${t("api.delete")} ${item.meta.name}`}
+                        title={t("api.delete")}
+                        onClick={() => onDeleteProvider(item.meta.id)}
+                      />
+                    </div>
                   );
                 })}
               </div>
@@ -349,11 +375,11 @@ export function AskPage() {
               aria-expanded={openMenu === "mode"}
               onClick={() => setOpenMenu((cur) => (cur === "mode" ? null : "mode"))}
             >
-              <span className="ask-pill-label">{MODE_LABEL[mode]}</span>
+              <span className="ask-pill-label">{modeLabel}</span>
               <IconChevron className="ask-pill-chevron" />
             </button>
             {openMenu === "mode" && (
-              <div className="ask-menu" role="listbox" aria-label="Режим">
+              <div className="ask-menu" role="listbox" aria-label={t("ask.mode")}>
                 <button
                   type="button"
                   role="option"
@@ -361,7 +387,7 @@ export function AskPage() {
                   className={`ask-menu-item${mode === "search" ? " is-selected" : ""}`}
                   onClick={() => switchMode("search")}
                 >
-                  Поиск
+                  {t("ask.search")}
                 </button>
                 <button
                   type="button"
@@ -370,7 +396,7 @@ export function AskPage() {
                   className={`ask-menu-item${mode === "chat" ? " is-selected" : ""}`}
                   onClick={() => switchMode("chat")}
                 >
-                  Чат
+                  {t("ask.chat")}
                 </button>
               </div>
             )}
@@ -389,9 +415,9 @@ export function AskPage() {
                 <IconChevron className="ask-pill-chevron" />
               </button>
               {openMenu === "chats" && (
-                <div className="ask-menu ask-menu-chats" role="listbox" aria-label="Чаты">
+                <div className="ask-menu ask-menu-chats" role="listbox" aria-label={t("ask.chats")}>
                   <button type="button" className="ask-menu-item ask-menu-add" onClick={onCreateChat}>
-                    Добавить чат
+                    {t("ask.addChat")}
                     <IconPlus className="ask-menu-add-icon" />
                   </button>
                   {chats.map((item) => (
@@ -410,15 +436,12 @@ export function AskPage() {
                       >
                         {item.title}
                       </button>
-                      <button
-                        type="button"
-                        className="ask-chat-delete"
-                        aria-label={`Удалить ${item.title}`}
+                      <IconDelete
+                        aria-label={`${t("ask.deleteChat")} ${item.title}`}
+                        title={t("ask.deleteChat")}
                         disabled={leavingChatId === item.id}
                         onClick={() => onDeleteChat(item.id)}
-                      >
-                        ×
-                      </button>
+                      />
                     </div>
                   ))}
                 </div>

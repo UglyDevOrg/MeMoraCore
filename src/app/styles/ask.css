@@ -148,10 +148,18 @@
   background: color-mix(in srgb, var(--surface) 92%, transparent);
   border: 1px solid var(--line);
   border-radius: 12px;
-  padding: 14px 16px;
+  padding: 12px 14px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  z-index: 1;
+}
+
+.ask-result-body {
   display: grid;
   gap: 10px;
-  z-index: 1;
+  min-width: 0;
 }
 
 .ask-result p {
@@ -477,7 +485,7 @@
   align-items: center;
   gap: 6px;
   max-width: min(320px, 70vw);
-  border: 1px solid var(--line);
+  border: 0;
   background: color-mix(in srgb, var(--surface) 88%, transparent);
   color: var(--muted);
   border-radius: 999px;
@@ -488,7 +496,6 @@
 
 .ask-pill.is-open .ask-pill-btn,
 .ask-pill-btn:hover {
-  border-color: color-mix(in srgb, var(--ink) 22%, var(--line));
   color: var(--ink);
 }
 
@@ -614,37 +621,41 @@
   white-space: nowrap;
 }
 
-.ask-chat-delete {
-  border: 0;
-  background: transparent;
-  color: var(--muted);
-  width: 28px;
-  height: 28px;
-  border-radius: 8px;
-  cursor: pointer;
-  font-size: 16px;
-  line-height: 1;
-  transform: rotate(0deg) scale(1);
-}
-
-.ask-chat-row:hover .ask-chat-delete,
-.ask-chat-row.is-selected .ask-chat-delete {
+.ask-chat-row:hover .icon-delete,
+.ask-chat-row.is-selected .icon-delete,
+.ask-provider-row:hover .icon-delete,
+.ask-provider-row.is-selected .icon-delete {
   color: var(--ink);
 }
 
-.ask-chat-delete:hover {
-  color: light-dark(#8a2f2f, #ef9a9a);
-  background: color-mix(in srgb, light-dark(#8a2f2f, #ef9a9a) 12%, transparent);
-  transform: rotate(90deg) scale(1.08);
-}
-
-.ask-chat-delete:active {
-  transform: rotate(90deg) scale(0.9);
-}
-
-.ask-chat-row.is-leaving .ask-chat-delete {
+.ask-chat-row.is-leaving .icon-delete {
   color: light-dark(#8a2f2f, #ef9a9a);
   transform: rotate(90deg) scale(0.85);
+}
+
+.ask-provider-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.ask-provider-row:hover {
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+}
+
+.ask-provider-row.is-selected,
+.ask-provider-row.is-selected:hover {
+  background: var(--accent-soft);
+}
+
+.ask-provider-row .ask-menu-item,
+.ask-provider-row .ask-menu-item:hover {
+  background: transparent;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 @media (prefers-reduced-motion: no-preference) {

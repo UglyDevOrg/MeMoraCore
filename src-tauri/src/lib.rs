@@ -4,9 +4,10 @@ mod infrastructure;
 mod state;
 
 use application::commands::{
-    add_memory, ask_memory, chat_memory, create_chat, delete_chat, get_active_provider,
-    get_chat_messages, get_settings, list_chats, list_memory, list_provider_models, list_providers,
-    mock_memory_graph, save_provider, set_active_provider, set_model, test_provider,
+    add_memory, ask_memory, chat_memory, clear_provider, create_chat, delete_chat,
+    get_active_provider, get_chat_messages, get_settings, list_chats, list_memory,
+    list_provider_models, list_providers, mock_memory_graph, save_provider, set_active_provider,
+    set_model, test_provider,
 };
 use state::AppState;
 use std::sync::Mutex;
@@ -39,6 +40,7 @@ pub fn run() {
             list_providers,
             get_active_provider,
             save_provider,
+            clear_provider,
             set_active_provider,
             test_provider,
             list_provider_models,

@@ -70,6 +70,10 @@ export function testProvider(providerId: string) {
   return invoke<ProviderTestResult>("test_provider", { providerId });
 }
 
+export function clearProvider(providerId: string) {
+  return invoke<void>("clear_provider", { providerId });
+}
+
 export function listProviderModels(providerId: string) {
   return invoke<string[]>("list_provider_models", {
     providerId,

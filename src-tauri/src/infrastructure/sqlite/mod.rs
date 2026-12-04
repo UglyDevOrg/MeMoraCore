@@ -12,6 +12,7 @@ pub use chat_repo::{
 pub use connection::open;
 pub use memory_repo::{insert_item, list_items, search_items};
 pub use provider_repo::{
-    get_active_provider_id, get_config, list_configs, set_active_provider_id, upsert_config,
+    clear_active_provider_id, delete_config, get_active_provider_id, get_config, list_configs,
+    set_active_provider_id, upsert_config,
 };
 pub use settings_repo::{get_setting, set_setting};

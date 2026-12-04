@@ -33,6 +33,14 @@
   border-top: 1px solid var(--line);
 }
 
+.api-layout-embedded {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  min-height: 420px;
+  height: 100%;
+  overflow: hidden;
+}
+
 .api-list {
   border-right: 1px solid var(--line);
   overflow: auto;
@@ -127,6 +135,15 @@
   border-color: var(--accent);
   background: var(--accent);
   color: light-dark(#fafaf8, #10201e);
+}
+
+.api-actions button.is-danger {
+  border-color: color-mix(in srgb, light-dark(#8a2f2f, #ef9a9a) 55%, var(--line));
+  color: light-dark(#8a2f2f, #ef9a9a);
+}
+
+.api-actions button.is-danger:hover:not(:disabled) {
+  background: color-mix(in srgb, light-dark(#8a2f2f, #ef9a9a) 12%, transparent);
 }
 
 .api-actions button:disabled {

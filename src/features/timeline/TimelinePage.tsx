@@ -1,19 +1,27 @@
 import { useEffect, useMemo, useState } from "react";
 import { listMemory } from "../../shared/api/memory";
 import type { MemoryItem } from "../../shared/api/types";
-import { KIND_LABEL, relativeDay, timeOfDay } from "./format";
-
-const FILTERS = [
-  { id: "all", label: "Все" },
-  { id: "idea", label: "Идеи" },
-  { id: "chat", label: "Переписки" },
-  { id: "doc", label: "Документы" },
-] as const;
+import { useT } from "../../shared/i18n/useT";
+import { usePreferences } from "../../shared/preferences/PreferencesProvider";
+import { KIND_KEYS, relativeDay, timeOfDay } from "./format";
 
 export function TimelinePage() {
+  const t = useT();
+  const { locale } = usePreferences();
   const [filter, setFilter] = useState("all");
   const [items, setItems] = useState<MemoryItem[]>([]);
   const [error, setError] = useState<string | null>(null);
+
+  const filters = useMemo(
+    () =>
+      [
+        { id: "all", label: t("timeline.all") },
+        { id: "idea", label: t("timeline.ideas") },
+        { id: "chat", label: t("timeline.chats") },
+        { id: "doc", label: t("timeline.docs") },
+      ] as const,
+    [t],
+  );
 
   useEffect(() => {
     listMemory(filter === "all" ? undefined : filter)
@@ -24,23 +32,23 @@ export function TimelinePage() {
   const groups = useMemo(() => {
     const map = new Map<string, MemoryItem[]>();
     for (const item of items) {
-      const key = relativeDay(item.createdAt);
+      const key = relativeDay(item.createdAt, locale, t);
       const list = map.get(key) ?? [];
       list.push(item);
       map.set(key, list);
     }
     return Array.from(map.entries());
-  }, [items]);
+  }, [items, locale, t]);
 
   return (
     <section className="timeline-page">
       <header className="timeline-top">
         <div>
-          <h1>Memory Timeline</h1>
-          <p>Перемещайся по времени: идеи, проекты, документы и мысли рядом с текущими задачами.</p>
+          <h1>{t("timeline.title")}</h1>
+          <p>{t("timeline.subtitle")}</p>
         </div>
-        <div className="filters" role="group" aria-label="Тип записей">
-          {FILTERS.map((item) => (
+        <div className="filters" role="group" aria-label={t("timeline.filters")}>
+          {filters.map((item) => (
             <button
               key={item.id}
               type="button"
@@ -64,9 +72,9 @@ export function TimelinePage() {
                 <article className="tl-item" data-kind={item.kind} key={item.id}>
                   <div className="tl-item-top">
                     <strong>{item.title}</strong>
-                    <time dateTime={item.createdAt}>{timeOfDay(item.createdAt)}</time>
+                    <time dateTime={item.createdAt}>{timeOfDay(item.createdAt, locale)}</time>
                   </div>
-                  <div className="kind">{KIND_LABEL[item.kind] ?? item.kind}</div>
+                  <div className="kind">{KIND_KEYS[item.kind] ? t(KIND_KEYS[item.kind]) : item.kind}</div>
                   {item.body && <p>{item.body}</p>}
                   {item.related && <div className="related">{item.related}</div>}
                 </article>
@@ -74,9 +82,7 @@ export function TimelinePage() {
             </div>
           </div>
         ))}
-        {!error && groups.length === 0 && (
-          <p className="empty">В памяти пока пусто. Добавь первую запись.</p>
-        )}
+        {!error && groups.length === 0 && <p className="empty">{t("timeline.empty")}</p>}
       </div>
     </section>
   );

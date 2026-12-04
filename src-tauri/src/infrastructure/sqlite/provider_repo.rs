@@ -115,3 +115,20 @@ pub fn set_active_provider_id(conn: &Connection, provider_id: &str) -> Result<()
     )?;
     Ok(())
 }
+
+pub fn clear_active_provider_id(conn: &Connection) -> Result<(), rusqlite::Error> {
+    conn.execute(
+        "INSERT INTO settings (key, value) VALUES ('active_provider', '')
+         ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+        [],
+    )?;
+    Ok(())
+}
+
+pub fn delete_config(conn: &Connection, provider_id: &str) -> Result<(), rusqlite::Error> {
+    conn.execute(
+        "DELETE FROM provider_configs WHERE provider_id = ?1",
+        params![provider_id],
+    )?;
+    Ok(())
+}

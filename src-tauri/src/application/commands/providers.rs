@@ -115,6 +115,18 @@ pub fn set_active_provider(state: State<'_, AppState>, provider_id: String) -> R
 }
 
 #[tauri::command]
+pub fn clear_provider(state: State<'_, AppState>, provider_id: String) -> Result<(), String> {
+    find_meta(&provider_id).ok_or_else(|| "Неизвестный провайдер.".to_string())?;
+    let conn = state.db.lock().map_err(|e| e.to_string())?;
+    sqlite::delete_config(&conn, &provider_id).map_err(|e| e.to_string())?;
+    let active = sqlite::get_active_provider_id(&conn).map_err(|e| e.to_string())?;
+    if active.as_deref() == Some(provider_id.as_str()) {
+        sqlite::clear_active_provider_id(&conn).map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
+
+#[tauri::command]
 pub async fn test_provider(
     state: State<'_, AppState>,
     provider_id: String,

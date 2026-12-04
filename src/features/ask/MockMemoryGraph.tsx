@@ -5,6 +5,8 @@ import {
   type GraphNodeDto,
   type GraphKind,
 } from "../../shared/api/graph";
+import { usePreferences } from "../../shared/preferences/PreferencesProvider";
+import type { ThemeId } from "../../shared/preferences/types";
 
 type Camera = {
   cx: number;
@@ -17,25 +19,52 @@ type MutableNode = GraphNodeDto & {
   fy?: number | null;
 };
 
+type GraphPalette = {
+  kind: Record<GraphKind, string>;
+  core: string;
+  edge: string;
+  labelBg: string;
+  labelInk: string;
+  labelMuted: string;
+};
+
 const MIN_ZOOM = 0.06;
 const MAX_ZOOM = 40;
 const LABEL_SCALE = 2.0;
 const MOCK_COUNT = 120;
 
-const KIND_COLOR: Record<GraphKind, string> = {
-  note: "#9aabba",
-  chat: "#7eb5ae",
-  idea: "#c4a574",
-  doc: "#9aa0bc",
-  link: "#8faf92",
-  voice: "#b0a0c4",
+const PALETTES: Record<ThemeId, GraphPalette> = {
+  laguna: {
+    kind: {
+      note: "#9aabba",
+      chat: "#7eb5ae",
+      idea: "#c4a574",
+      doc: "#9aa0bc",
+      link: "#8faf92",
+      voice: "#b0a0c4",
+    },
+    core: "#7eb5ae",
+    edge: "#ecece8",
+    labelBg: "#141413",
+    labelInk: "#f2f1ec",
+    labelMuted: "#c9c8c2",
+  },
+  mono: {
+    kind: {
+      note: "#f2f2f2",
+      chat: "#d6d6d6",
+      idea: "#b8b8b8",
+      doc: "#969696",
+      link: "#747474",
+      voice: "#555555",
+    },
+    core: "#ffffff",
+    edge: "#ececec",
+    labelBg: "#0b0b0b",
+    labelInk: "#f5f5f5",
+    labelMuted: "#a8a8a8",
+  },
 };
-
-const CORE_COLOR = "#7eb5ae";
-const EDGE_COLOR = "#ecece8";
-const LABEL_BG = "#141413";
-const LABEL_INK = "#f2f1ec";
-const LABEL_MUTED = "#c9c8c2";
 
 function clamp(value: number, min: number, max: number) {
   return Math.min(max, Math.max(min, value));
@@ -53,6 +82,7 @@ type Props = {
 };
 
 export function MockMemoryGraph({ dimmed = false }: Props) {
+  const { theme } = usePreferences();
   const [ready, setReady] = useState(false);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -65,6 +95,7 @@ export function MockMemoryGraph({ dimmed = false }: Props) {
   const focusedRef = useRef<number | null>(null);
   const hoveredRef = useRef<number | null>(null);
   const dimmedRef = useRef(dimmed);
+  const paletteRef = useRef<GraphPalette>(PALETTES[theme]);
   const dragId = useRef<number | null>(null);
   const dragMoved = useRef(false);
   const panRef = useRef<{ x: number; y: number; cx: number; cy: number } | null>(null);
@@ -76,6 +107,11 @@ export function MockMemoryGraph({ dimmed = false }: Props) {
     dimmedRef.current = dimmed;
     schedulePaint();
   }, [dimmed]);
+
+  useEffect(() => {
+    paletteRef.current = PALETTES[theme];
+    schedulePaint();
+  }, [theme]);
 
   useEffect(() => {
     let alive = true;
@@ -192,9 +228,10 @@ export function MockMemoryGraph({ dimmed = false }: Props) {
         const pa = toScreen(a.x, a.y);
         const pb = toScreen(b.x, b.y);
         if (!inView(pa.x, pa.y) && !inView(pb.x, pb.y)) continue;
+        const palette = paletteRef.current;
         ctx.strokeStyle = linked
-          ? hexAlpha(CORE_COLOR, dimmedRef.current ? 0.2 : 0.88)
-          : hexAlpha(EDGE_COLOR, dimmedRef.current ? 0.03 : focusSet ? 0.03 : 0.09);
+          ? hexAlpha(palette.core, dimmedRef.current ? 0.2 : 0.88)
+          : hexAlpha(palette.edge, dimmedRef.current ? 0.03 : focusSet ? 0.03 : 0.09);
         ctx.lineWidth = linked ? Math.max(1.4, 1.45 * dpr) : Math.max(1, dpr * 0.85);
         ctx.beginPath();
         ctx.moveTo(pa.x, pa.y);
@@ -214,7 +251,8 @@ export function MockMemoryGraph({ dimmed = false }: Props) {
       const inFocus = focusSet ? focusSet.has(node.id) : true;
       const active = node.id === hover || node.id === focus || node.id < 0;
       const faded = Boolean(focusSet && !inFocus);
-      const color = node.id < 0 ? CORE_COLOR : KIND_COLOR[node.kind];
+      const palette = paletteRef.current;
+      const color = node.id < 0 ? palette.core : palette.kind[node.kind];
 
       ctx.globalAlpha = dimmedRef.current ? 0.18 : faded ? 0.14 : 1;
       ctx.fillStyle = color;
@@ -228,7 +266,7 @@ export function MockMemoryGraph({ dimmed = false }: Props) {
       }
 
       if ((active || (focusSet && inFocus)) && r > 2 * dpr) {
-        ctx.strokeStyle = hexAlpha(EDGE_COLOR, 0.6);
+        ctx.strokeStyle = hexAlpha(palette.edge, 0.6);
         ctx.lineWidth = Math.max(1, 1.1 * dpr);
         ctx.beginPath();
         ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
@@ -264,8 +302,9 @@ export function MockMemoryGraph({ dimmed = false }: Props) {
         const x = item.x;
         const y = item.y - tip - boxH * 0.5 - 3 * dpr;
 
+        const labels = paletteRef.current;
         ctx.globalAlpha = focusSet && showLabels && !inFocus ? 0.28 : 1;
-        ctx.fillStyle = hexAlpha(LABEL_BG, prefer ? 0.9 : 0.76);
+        ctx.fillStyle = hexAlpha(labels.labelBg, prefer ? 0.9 : 0.76);
         const left = x - boxW / 2;
         const top = y - boxH / 2;
         const radius = 3.5 * dpr;
@@ -278,7 +317,7 @@ export function MockMemoryGraph({ dimmed = false }: Props) {
         ctx.closePath();
         ctx.fill();
 
-        ctx.fillStyle = prefer ? LABEL_INK : LABEL_MUTED;
+        ctx.fillStyle = prefer ? labels.labelInk : labels.labelMuted;
         ctx.fillText(text, x, y);
         ctx.globalAlpha = 1;
       }
