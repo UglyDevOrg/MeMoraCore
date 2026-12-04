@@ -48,7 +48,7 @@ export function AppShell() {
             <div className="nav-spacer" aria-hidden="true" />
             <button
               type="button"
-              className="nav-btn"
+              className="nav-btn nav-btn-settings"
               title={t("nav.settings")}
               tabIndex={collapsed ? -1 : undefined}
               onClick={() => openSettings("appearance")}

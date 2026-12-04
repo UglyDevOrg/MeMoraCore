@@ -162,15 +162,7 @@ pub async fn chat_completion(
     match meta.api_style {
         ApiStyle::OpenAiChat => {
             let url = join_url(&base, "chat/completions");
-            let payload: Vec<Value> = messages
-                .iter()
-                .map(|m| {
-                    json!({
-                        "role": m.role,
-                        "content": m.content
-                    })
-                })
-                .collect();
+            let payload: Vec<Value> = messages.iter().map(openai_message).collect();
             let body = json!({
                 "model": model,
                 "messages": payload,
@@ -206,7 +198,7 @@ pub async fn chat_completion(
                     "user" | "assistant" => {
                         anthropic_messages.push(json!({
                             "role": message.role,
-                            "content": message.content
+                            "content": anthropic_content(message)
                         }));
                     }
                     _ => {}
@@ -236,6 +228,80 @@ pub async fn chat_completion(
             extract_anthropic_content(&value)
         }
     }
+}
+
+fn openai_message(message: &ChatMessage) -> Value {
+    if message.images.is_empty() {
+        return json!({
+            "role": message.role,
+            "content": message.content
+        });
+    }
+    let mut parts = Vec::new();
+    if !message.content.trim().is_empty() {
+        parts.push(json!({
+            "type": "text",
+            "text": message.content
+        }));
+    }
+    for image in &message.images {
+        let mime = if image.mime.trim().is_empty() {
+            "image/png"
+        } else {
+            image.mime.trim()
+        };
+        parts.push(json!({
+            "type": "image_url",
+            "image_url": {
+                "url": format!("data:{mime};base64,{}", image.data)
+            }
+        }));
+    }
+    if parts.is_empty() {
+        parts.push(json!({
+            "type": "text",
+            "text": "(image)"
+        }));
+    }
+    json!({
+        "role": message.role,
+        "content": parts
+    })
+}
+
+fn anthropic_content(message: &ChatMessage) -> Value {
+    if message.images.is_empty() {
+        return Value::String(message.content.clone());
+    }
+    let mut parts = Vec::new();
+    if !message.content.trim().is_empty() {
+        parts.push(json!({
+            "type": "text",
+            "text": message.content
+        }));
+    }
+    for image in &message.images {
+        let mime = if image.mime.trim().is_empty() {
+            "image/png"
+        } else {
+            image.mime.trim()
+        };
+        parts.push(json!({
+            "type": "image",
+            "source": {
+                "type": "base64",
+                "media_type": mime,
+                "data": image.data
+            }
+        }));
+    }
+    if parts.is_empty() {
+        parts.push(json!({
+            "type": "text",
+            "text": "(image)"
+        }));
+    }
+    Value::Array(parts)
 }
 
 fn extract_openai_content(value: &Value) -> Result<String, String> {

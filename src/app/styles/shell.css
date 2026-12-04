@@ -189,6 +189,8 @@
   stroke-width: 1.6;
   stroke-linecap: round;
   stroke-linejoin: round;
+  transform-origin: center;
+  transform-box: fill-box;
 }
 
 .nav-btn span {
@@ -252,10 +254,32 @@
   height: 100%;
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  .nav-btn-settings:hover svg {
+    animation: nav-gear-spin 700ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+}
+
 @media (prefers-reduced-motion: reduce) {
   .side-nav,
   .side-nav-inner,
-  .side-nav-resizer::after {
+  .side-nav-resizer::after,
+  .nav-btn {
     transition: none;
   }
+
+  .nav-btn:hover:not(:disabled):not(.active) {
+    transform: none;
+  }
 }
+
+@keyframes nav-gear-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(120deg);
+  }
+}
+

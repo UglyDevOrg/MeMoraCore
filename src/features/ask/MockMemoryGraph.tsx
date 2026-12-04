@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import {
-  mockMemoryGraph,
+  GRAPH_POOL,
+  memoryGraph,
+  type GraphKind,
   type GraphLinkDto,
   type GraphNodeDto,
-  type GraphKind,
 } from "../../shared/api/graph";
 import { usePreferences } from "../../shared/preferences/PreferencesProvider";
 import type { ThemeId } from "../../shared/preferences/types";
+import type { GraphSettings } from "./graphSettings";
 
 type Camera = {
   cx: number;
@@ -31,7 +33,6 @@ type GraphPalette = {
 const MIN_ZOOM = 0.06;
 const MAX_ZOOM = 40;
 const LABEL_SCALE = 2.0;
-const MOCK_COUNT = 120;
 
 const PALETTES: Record<ThemeId, GraphPalette> = {
   laguna: {
@@ -42,6 +43,7 @@ const PALETTES: Record<ThemeId, GraphPalette> = {
       doc: "#9aa0bc",
       link: "#8faf92",
       voice: "#b0a0c4",
+      photo: "#c9a08a",
     },
     core: "#7eb5ae",
     edge: "#ecece8",
@@ -57,6 +59,7 @@ const PALETTES: Record<ThemeId, GraphPalette> = {
       doc: "#969696",
       link: "#747474",
       voice: "#555555",
+      photo: "#3a3a3a",
     },
     core: "#ffffff",
     edge: "#ececec",
@@ -79,11 +82,15 @@ function hexAlpha(hex: string, alpha: number) {
 
 type Props = {
   dimmed?: boolean;
+  settings: GraphSettings;
+  onOpenCluster?: (kind: GraphKind) => void;
 };
 
-export function MockMemoryGraph({ dimmed = false }: Props) {
+export function MockMemoryGraph({ dimmed = false, settings, onOpenCluster }: Props) {
   const { theme } = usePreferences();
   const [ready, setReady] = useState(false);
+  const onOpenClusterRef = useRef(onOpenCluster);
+  onOpenClusterRef.current = onOpenCluster;
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const nodesRef = useRef<MutableNode[]>([]);
@@ -115,7 +122,14 @@ export function MockMemoryGraph({ dimmed = false }: Props) {
 
   useEffect(() => {
     let alive = true;
-    mockMemoryGraph(MOCK_COUNT)
+    setReady(false);
+    memoryGraph({
+      mode: settings.mode,
+      kinds: settings.kinds,
+      limit: settings.limit,
+      focusKind: settings.mode === "network" ? settings.focusKind : null,
+      pool: GRAPH_POOL,
+    })
       .then((graph) => {
         if (!alive) return;
         const nodes = graph.nodes.map((n) => ({ ...n }));
@@ -142,6 +156,8 @@ export function MockMemoryGraph({ dimmed = false }: Props) {
           cy: (minY + maxY) * 0.5,
           k: clamp((graph.world * 0.72) / span, 0.35, 1.35),
         };
+        focusedRef.current = null;
+        hoveredRef.current = null;
 
         const map = new Map<number, Set<number>>();
         for (const link of graph.links) {
@@ -152,6 +168,7 @@ export function MockMemoryGraph({ dimmed = false }: Props) {
         }
         neighborsRef.current = map;
         setReady(true);
+        schedulePaint();
       })
       .catch(() => {
         if (!alive) return;
@@ -160,7 +177,7 @@ export function MockMemoryGraph({ dimmed = false }: Props) {
     return () => {
       alive = false;
     };
-  }, []);
+  }, [settings.mode, settings.limit, settings.focusKind, settings.kinds.join("|")]);
 
   const paint = () => {
     const canvas = canvasRef.current;
@@ -172,7 +189,8 @@ export function MockMemoryGraph({ dimmed = false }: Props) {
     }
     if (!ctx) return;
 
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const nodeCount = nodesRef.current.length;
+    const dpr = Math.min(window.devicePixelRatio || 1, nodeCount > 8000 ? 1.25 : nodeCount > 3000 ? 1.5 : 2);
     const rect = canvas.getBoundingClientRect();
     if (rect.width < 2 || rect.height < 2) return;
 
@@ -216,8 +234,27 @@ export function MockMemoryGraph({ dimmed = false }: Props) {
       x >= -margin - r && x <= w + margin + r && y >= -margin - r && y <= h + margin + r;
 
     ctx.lineCap = "round";
-    const linkStride = cam.k < 0.25 ? 5 : cam.k < 0.45 ? 3 : cam.k < 0.8 ? 2 : 1;
-    if (cam.k > 0.15 || focusSet) {
+    const linkStride =
+      nodeCount > 8000
+        ? cam.k < 0.35
+          ? 12
+          : cam.k < 0.7
+            ? 7
+            : 4
+        : nodeCount > 3000
+          ? cam.k < 0.3
+            ? 8
+            : cam.k < 0.6
+              ? 4
+              : 2
+          : cam.k < 0.25
+            ? 5
+            : cam.k < 0.45
+              ? 3
+              : cam.k < 0.8
+                ? 2
+                : 1;
+    if (cam.k > 0.12 || focusSet) {
       for (let li = 0; li < links.length; li += 1) {
         const link = links[li];
         const a = byId.get(link.source);
@@ -240,7 +277,9 @@ export function MockMemoryGraph({ dimmed = false }: Props) {
       }
     }
 
-    const showLabels = !dimmedRef.current && scale / dpr >= LABEL_SCALE;
+    const labelZoomNeed =
+      nodeCount > 12_000 ? LABEL_SCALE * 1.45 : nodeCount > 4_000 ? LABEL_SCALE * 1.2 : LABEL_SCALE;
+    const showLabels = !dimmedRef.current && scale / dpr >= labelZoomNeed;
     const labelItems: { node: MutableNode; x: number; y: number; r: number }[] = [];
 
     for (const node of nodes) {
@@ -274,7 +313,7 @@ export function MockMemoryGraph({ dimmed = false }: Props) {
       }
       ctx.globalAlpha = 1;
 
-      if (showLabels || (focusSet && inFocus) || active) {
+      if (showLabels || node.cluster || (focusSet && inFocus) || active) {
         labelItems.push({ node, x: p.x, y: p.y, r });
       }
     }
@@ -295,7 +334,10 @@ export function MockMemoryGraph({ dimmed = false }: Props) {
           item.node.id < 0 ||
           Boolean(focusSet?.has(item.node.id));
         if (focusSet && !showLabels && !inFocus) continue;
-        const text = item.node.title;
+        const text =
+          item.node.cluster && item.node.count
+            ? `${item.node.title} · ${item.node.count}`
+            : item.node.title;
         const boxW = text.length * charW + 10 * dpr;
         const boxH = fontPx + 5 * dpr;
         const tip = Math.min(item.r, tipCap);
@@ -485,8 +527,13 @@ export function MockMemoryGraph({ dimmed = false }: Props) {
     const moved = dragMoved.current;
     const id = dragId.current;
     if (id !== null && !moved) {
-      focusedRef.current = focusedRef.current === id ? null : id;
-      paintNow();
+      const node = byIdRef.current.get(id);
+      if (node?.cluster) {
+        onOpenClusterRef.current?.(node.kind);
+      } else {
+        focusedRef.current = focusedRef.current === id ? null : id;
+        paintNow();
+      }
     } else if (panRef.current && !moved) {
       focusedRef.current = null;
       paintNow();

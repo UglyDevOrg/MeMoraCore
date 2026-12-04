@@ -126,6 +126,10 @@
   border-color: var(--voice);
 }
 
+.tl-item[data-kind="photo"]::before {
+  border-color: var(--photo);
+}
+
 .tl-item-top {
   display: flex;
   align-items: baseline;

@@ -58,6 +58,16 @@ export type MessageKey =
   | "ask.createChatFailed"
   | "ask.newChat"
   | "ask.addChat"
+  | "ask.attach"
+  | "ask.removeAttach"
+  | "ask.dropHint"
+  | "ask.attachTooMany"
+  | "ask.attachImageTooLarge"
+  | "ask.graph"
+  | "ask.graphOverview"
+  | "ask.graphNetwork"
+  | "ask.graphTypes"
+  | "ask.graphAll"
   | "timeline.title"
   | "timeline.empty"
   | "timeline.subtitle"
@@ -72,6 +82,7 @@ export type MessageKey =
   | "kind.link"
   | "kind.note"
   | "kind.voice"
+  | "kind.photo"
   | "day.today"
   | "day.yesterday";
 
@@ -133,6 +144,16 @@ const ru: Record<MessageKey, string> = {
   "ask.createChatFailed": "Не удалось создать чат.",
   "ask.newChat": "Новый чат",
   "ask.addChat": "Добавить чат",
+  "ask.attach": "Прикрепить",
+  "ask.removeAttach": "Убрать вложение",
+  "ask.dropHint": "Отпусти файлы сюда",
+  "ask.attachTooMany": "Слишком много вложений (максимум 12).",
+  "ask.attachImageTooLarge": "Изображение слишком большое (максимум 5 МБ).",
+  "ask.graph": "Граф",
+  "ask.graphOverview": "Обзор",
+  "ask.graphNetwork": "Сеть",
+  "ask.graphTypes": "Типы",
+  "ask.graphAll": "Все",
   "timeline.title": "Memory Timeline",
   "timeline.empty": "В памяти пока пусто. Добавь первую запись.",
   "timeline.subtitle": "Перемещайся по времени: идеи, проекты, документы и мысли рядом с текущими задачами.",
@@ -147,6 +168,7 @@ const ru: Record<MessageKey, string> = {
   "kind.link": "Ссылка",
   "kind.note": "Заметка",
   "kind.voice": "Голос",
+  "kind.photo": "Фото",
   "day.today": "Сегодня",
   "day.yesterday": "Вчера",
 };
@@ -209,6 +231,16 @@ const en: Record<MessageKey, string> = {
   "ask.createChatFailed": "Could not create chat.",
   "ask.newChat": "New chat",
   "ask.addChat": "Add chat",
+  "ask.attach": "Attach",
+  "ask.removeAttach": "Remove attachment",
+  "ask.dropHint": "Drop files here",
+  "ask.attachTooMany": "Too many attachments (max 12).",
+  "ask.attachImageTooLarge": "Image is too large (max 5 MB).",
+  "ask.graph": "Graph",
+  "ask.graphOverview": "Overview",
+  "ask.graphNetwork": "Network",
+  "ask.graphTypes": "Types",
+  "ask.graphAll": "All",
   "timeline.title": "Memory Timeline",
   "timeline.empty": "Memory is empty. Add the first entry.",
   "timeline.subtitle": "Move through time: ideas, projects, documents, and thoughts next to current work.",
@@ -223,6 +255,7 @@ const en: Record<MessageKey, string> = {
   "kind.link": "Link",
   "kind.note": "Note",
   "kind.voice": "Voice",
+  "kind.photo": "Photo",
   "day.today": "Today",
   "day.yesterday": "Yesterday",
 };

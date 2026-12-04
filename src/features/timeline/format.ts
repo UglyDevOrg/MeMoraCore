@@ -8,6 +8,7 @@ export const KIND_KEYS: Record<string, MessageKey> = {
   link: "kind.link",
   note: "kind.note",
   voice: "kind.voice",
+  photo: "kind.photo",
 };
 
 export function relativeDay(iso: string, locale: Locale, t: (key: MessageKey) => string) {

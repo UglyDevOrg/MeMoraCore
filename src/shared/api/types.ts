@@ -18,6 +18,13 @@ export type ChatMessage = {
   content: string;
 };
 
+export type ChatAttachment = {
+  kind: "image" | "file" | "folder";
+  name: string;
+  mime: string;
+  data: string;
+};
+
 export type ChatResult = {
   answer: string;
   items: MemoryItem[];

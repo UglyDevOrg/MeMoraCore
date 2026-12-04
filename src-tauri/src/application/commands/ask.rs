@@ -1,4 +1,6 @@
-use crate::domain::memory::{AskResult, ChatMessage, ChatResult};
+use crate::domain::memory::{
+    AskResult, ChatAttachment, ChatImage, ChatMessage, ChatResult,
+};
 use crate::domain::provider::find_meta;
 use crate::infrastructure::{llm, sqlite};
 use crate::state::AppState;
@@ -32,16 +34,23 @@ pub async fn chat_memory(
     state: State<'_, AppState>,
     chat_id: String,
     message: String,
+    attachments: Option<Vec<ChatAttachment>>,
 ) -> Result<ChatResult, String> {
+    let attachments = attachments.unwrap_or_default();
     let message = message.trim().to_string();
-    if message.is_empty() {
-        return Err("Введите сообщение.".into());
+    if message.is_empty() && attachments.is_empty() {
+        return Err("Введите сообщение или прикрепите файл.".into());
     }
     if chat_id.trim().is_empty() {
         return Err("Чат не выбран.".into());
     }
+    if attachments.len() > 12 {
+        return Err("Слишком много вложений (максимум 12).".into());
+    }
 
-    let (meta, config, items, history, count_before, current_title) = {
+    let (stored_message, turn_images) = compose_user_payload(&message, &attachments)?;
+
+    let (meta, config, items, mut history, count_before, current_title) = {
         let conn = state.db.lock().map_err(|e| e.to_string())?;
         let chat = sqlite::get_chat(&conn, &chat_id)
             .map_err(|e| e.to_string())?
@@ -58,10 +67,11 @@ pub async fn chat_memory(
 
         let count_before = sqlite::count_messages(&conn, &chat_id).map_err(|e| e.to_string())?;
         if count_before == 0 {
-            let provisional: String = message.chars().take(48).collect();
+            let provisional = provisional_title(&stored_message, &attachments);
             sqlite::rename_chat(&conn, &chat_id, &provisional).map_err(|e| e.to_string())?;
         }
-        sqlite::insert_message(&conn, &chat_id, "user", &message).map_err(|e| e.to_string())?;
+        sqlite::insert_message(&conn, &chat_id, "user", &stored_message)
+            .map_err(|e| e.to_string())?;
 
         let stored = sqlite::list_messages(&conn, &chat_id).map_err(|e| e.to_string())?;
         let history: Vec<ChatMessage> = stored
@@ -70,10 +80,20 @@ pub async fn chat_memory(
             .map(|m| ChatMessage {
                 role: m.role,
                 content: m.content,
+                images: Vec::new(),
             })
             .collect();
 
-        let mut items = sqlite::search_items(&conn, &message).map_err(|e| e.to_string())?;
+        let search_seed = if message.is_empty() {
+            attachments
+                .iter()
+                .map(|item| item.name.as_str())
+                .collect::<Vec<_>>()
+                .join(" ")
+        } else {
+            message.clone()
+        };
+        let mut items = sqlite::search_items(&conn, &search_seed).map_err(|e| e.to_string())?;
         if items.len() < 4 {
             let recent = sqlite::list_items(&conn, None).map_err(|e| e.to_string())?;
             for item in recent.into_iter().take(8) {
@@ -91,6 +111,12 @@ pub async fn chat_memory(
 
         (meta, config, items, history, count_before, chat.title)
     };
+
+    if let Some(last) = history.last_mut() {
+        if last.role == "user" {
+            last.images = turn_images;
+        }
+    }
 
     let context = if items.is_empty() {
         "В памяти пользователя пока нет записей.".to_string()
@@ -113,6 +139,7 @@ pub async fn chat_memory(
          Используй записи только если они реально помогают ответить на текущий вопрос.\n\
          Не предлагай случайные темы из памяти и не упоминай название приложения.\n\
          Если в памяти нет нужного — скажи об этом прямо.\n\
+         Если пользователь прикрепил файлы или изображения — опирайся на их содержимое.\n\
          Отвечай на языке пользователя.\n\n\
          Память:\n{context}"
     );
@@ -121,11 +148,16 @@ pub async fn chat_memory(
     messages.push(ChatMessage {
         role: "system".into(),
         content: system,
+        images: Vec::new(),
     });
     messages.extend(history);
 
+    let has_images = messages.iter().any(|m| !m.images.is_empty());
     let answer = match llm::chat_completion(&meta, &config, &messages).await {
         Ok(answer) => answer,
+        Err(err) if has_images && looks_like_vision_error(&err) => {
+            vision_fallback_reply(&stored_message)
+        }
         Err(err) => {
             let conn = state.db.lock().map_err(|e| e.to_string())?;
             let _ = rollback_last_user(&conn, &chat_id);
@@ -140,13 +172,117 @@ pub async fn chat_memory(
 
     let should_smart_title = count_before == 0 || (count_before == 4 && current_title != "Новый чат");
     if should_smart_title {
-        if let Ok(title) = suggest_chat_title(&meta, &config, &message, &answer).await {
+        if let Ok(title) = suggest_chat_title(&meta, &config, &stored_message, &answer).await {
             let conn = state.db.lock().map_err(|e| e.to_string())?;
             let _ = sqlite::rename_chat(&conn, &chat_id, &title);
         }
     }
 
     Ok(ChatResult { answer, items })
+}
+
+fn compose_user_payload(
+    message: &str,
+    attachments: &[ChatAttachment],
+) -> Result<(String, Vec<ChatImage>), String> {
+    let mut parts = Vec::new();
+    if !message.is_empty() {
+        parts.push(message.to_string());
+    }
+
+    let mut images = Vec::new();
+    for item in attachments {
+        let name = item.name.trim();
+        let name = if name.is_empty() { "file" } else { name };
+        match item.kind.as_str() {
+            "image" => {
+                if item.data.trim().is_empty() {
+                    return Err(format!("Пустое изображение: {name}"));
+                }
+                let mime = if item.mime.trim().is_empty() {
+                    "image/png".to_string()
+                } else {
+                    item.mime.trim().to_string()
+                };
+                images.push(ChatImage {
+                    mime,
+                    data: item.data.trim().to_string(),
+                });
+                parts.push(format!("[image: {name}]"));
+            }
+            "file" | "folder" => {
+                let label = if item.kind == "folder" {
+                    "folder"
+                } else {
+                    "file"
+                };
+                let body = item.data.trim();
+                if body.is_empty() {
+                    parts.push(format!("[{label}: {name}]\n(empty)"));
+                } else {
+                    let clipped: String = body.chars().take(200_000).collect();
+                    parts.push(format!("[{label}: {name}]\n{clipped}"));
+                }
+            }
+            other => return Err(format!("Неизвестный тип вложения: {other}")),
+        }
+    }
+
+    if parts.is_empty() {
+        return Err("Введите сообщение или прикрепите файл.".into());
+    }
+
+    Ok((parts.join("\n\n"), images))
+}
+
+fn looks_like_vision_error(err: &str) -> bool {
+    let lower = err.to_ascii_lowercase();
+    const MARKERS: &[&str] = &[
+        "vision",
+        "image_url",
+        "image input",
+        "image inputs",
+        "images are not supported",
+        "image not supported",
+        "does not support image",
+        "don't support image",
+        "do not support image",
+        "cannot process image",
+        "can't process image",
+        "unable to process image",
+        "multimodal",
+        "mmproj",
+        "unsupported image",
+        "invalid image",
+        "unknown part type",
+        "only text",
+        "text-only",
+        "text only",
+    ];
+    MARKERS.iter().any(|marker| lower.contains(marker))
+}
+
+fn vision_fallback_reply(user_message: &str) -> String {
+    let russian = user_message.chars().any(|c| ('\u{0400}'..='\u{04FF}').contains(&c));
+    if russian {
+        "К сожалению, я не могу посмотреть это фото: у текущей модели нет режима vision.\n\nВыбери модель с поддержкой изображений и отправь снимок ещё раз.".into()
+    } else {
+        "Sorry — I can't view this photo: the current model has no vision support.\n\nPlease switch to a vision-capable model and send the image again.".into()
+    }
+}
+
+fn provisional_title(stored: &str, attachments: &[ChatAttachment]) -> String {
+    let from_text: String = stored.chars().take(48).collect();
+    if !from_text.trim().is_empty() && !from_text.starts_with('[') {
+        return from_text;
+    }
+    if let Some(first) = attachments.first() {
+        let name: String = first.name.chars().take(48).collect();
+        if !name.trim().is_empty() {
+            return name;
+        }
+    }
+    from_text
 }
 
 async fn suggest_chat_title(
@@ -161,10 +297,12 @@ async fn suggest_chat_title(
         ChatMessage {
             role: "system".into(),
             content: "Придумай короткое название чата на языке пользователя: 2-6 слов, без кавычек и точки. Только название.".into(),
+            images: Vec::new(),
         },
         ChatMessage {
             role: "user".into(),
             content: format!("Пользователь: {user_snip}\nАссистент: {assistant_snip}"),
+            images: Vec::new(),
         },
     ];
     let raw = llm::chat_completion(meta, config, &messages).await?;
