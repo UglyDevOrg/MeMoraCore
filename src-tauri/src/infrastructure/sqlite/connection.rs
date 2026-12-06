@@ -1,4 +1,5 @@
 use super::chat_repo;
+use super::migrations;
 use super::provider_repo;
 use super::seed::seed_if_empty;
 use rusqlite::Connection;
@@ -31,6 +32,7 @@ pub fn open(path: &Path) -> Result<Connection, rusqlite::Error> {
     )?;
     provider_repo::ensure_schema(&conn)?;
     chat_repo::ensure_schema(&conn)?;
+    migrations::run(&conn)?;
     seed_if_empty(&conn)?;
     Ok(conn)
 }

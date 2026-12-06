@@ -2,7 +2,7 @@ use crate::domain::memory::{
     AskResult, ChatAttachment, ChatImage, ChatMessage, ChatResult,
 };
 use crate::domain::provider::find_meta;
-use crate::infrastructure::{llm, sqlite};
+use crate::infrastructure::{llm, sqlite, storage};
 use crate::state::AppState;
 use tauri::State;
 
@@ -49,6 +49,7 @@ pub async fn chat_memory(
     }
 
     let (stored_message, turn_images) = compose_user_payload(&message, &attachments)?;
+    let attachments_dir = state.paths.attachments_dir();
 
     let (meta, config, items, mut history, count_before, current_title) = {
         let conn = state.db.lock().map_err(|e| e.to_string())?;
@@ -70,8 +71,21 @@ pub async fn chat_memory(
             let provisional = provisional_title(&stored_message, &attachments);
             sqlite::rename_chat(&conn, &chat_id, &provisional).map_err(|e| e.to_string())?;
         }
-        sqlite::insert_message(&conn, &chat_id, "user", &stored_message)
+
+        let mut file_ids = Vec::new();
+        for item in &attachments {
+            let (stored_file, _) = storage::persist_attachment(&attachments_dir, item)?;
+            let saved = sqlite::insert_file(&conn, &stored_file, Some(&chat_id), None)
+                .map_err(|e| e.to_string())?;
+            file_ids.push(saved.id);
+        }
+
+        let user_message = sqlite::insert_message(&conn, &chat_id, "user", &stored_message)
             .map_err(|e| e.to_string())?;
+        for (ordinal, file_id) in file_ids.iter().enumerate() {
+            sqlite::attach_to_message(&conn, &user_message.id, file_id, ordinal as i64)
+                .map_err(|e| e.to_string())?;
+        }
 
         let stored = sqlite::list_messages(&conn, &chat_id).map_err(|e| e.to_string())?;
         let history: Vec<ChatMessage> = stored

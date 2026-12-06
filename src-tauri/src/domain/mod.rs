@@ -1,4 +1,5 @@
 pub mod chat;
+pub mod file;
 pub mod graph;
 pub mod memory;
 pub mod provider;

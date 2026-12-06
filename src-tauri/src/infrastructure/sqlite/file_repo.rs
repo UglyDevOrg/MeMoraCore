@@ -1,0 +1,100 @@
+use crate::domain::file::{NewStoredFile, StoredFile};
+use chrono::Utc;
+use rusqlite::{params, Connection};
+
+pub fn insert_file(
+    conn: &Connection,
+    file: &NewStoredFile,
+    chat_id: Option<&str>,
+    message_id: Option<&str>,
+) -> Result<StoredFile, rusqlite::Error> {
+    let created_at = Utc::now().to_rfc3339();
+    conn.execute(
+        "INSERT INTO stored_files
+         (id, kind, name, mime, size_bytes, sha256, rel_path, created_at, chat_id, message_id)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
+        params![
+            file.id,
+            file.kind,
+            file.name,
+            file.mime,
+            file.size_bytes,
+            file.sha256,
+            file.rel_path,
+            created_at,
+            chat_id,
+            message_id
+        ],
+    )?;
+    Ok(StoredFile {
+        id: file.id.clone(),
+        kind: file.kind.clone(),
+        name: file.name.clone(),
+        mime: file.mime.clone(),
+        size_bytes: file.size_bytes,
+        sha256: file.sha256.clone(),
+        rel_path: file.rel_path.clone(),
+        created_at,
+        chat_id: chat_id.map(str::to_string),
+        message_id: message_id.map(str::to_string),
+    })
+}
+
+pub fn attach_to_message(
+    conn: &Connection,
+    message_id: &str,
+    file_id: &str,
+    ordinal: i64,
+) -> Result<(), rusqlite::Error> {
+    conn.execute(
+        "UPDATE stored_files SET message_id = ?1 WHERE id = ?2",
+        params![message_id, file_id],
+    )?;
+    conn.execute(
+        "INSERT OR IGNORE INTO message_attachments (message_id, file_id, ordinal)
+         VALUES (?1, ?2, ?3)",
+        params![message_id, file_id, ordinal],
+    )?;
+    Ok(())
+}
+
+pub fn list_files_for_chat(
+    conn: &Connection,
+    chat_id: &str,
+) -> Result<Vec<StoredFile>, rusqlite::Error> {
+    let mut stmt = conn.prepare(
+        "SELECT id, kind, name, mime, size_bytes, sha256, rel_path, created_at, chat_id, message_id
+         FROM stored_files
+         WHERE chat_id = ?1
+         ORDER BY created_at ASC",
+    )?;
+    let rows = stmt
+        .query_map(params![chat_id], map_file)?
+        .collect::<Result<Vec<_>, _>>()?;
+    Ok(rows)
+}
+
+pub fn delete_files_for_chat(conn: &Connection, chat_id: &str) -> Result<Vec<String>, rusqlite::Error> {
+    let files = list_files_for_chat(conn, chat_id)?;
+    let rel_paths = files.iter().map(|f| f.rel_path.clone()).collect::<Vec<_>>();
+    conn.execute(
+        "DELETE FROM stored_files WHERE chat_id = ?1",
+        params![chat_id],
+    )?;
+    Ok(rel_paths)
+}
+
+fn map_file(row: &rusqlite::Row<'_>) -> Result<StoredFile, rusqlite::Error> {
+    Ok(StoredFile {
+        id: row.get(0)?,
+        kind: row.get(1)?,
+        name: row.get(2)?,
+        mime: row.get(3)?,
+        size_bytes: row.get(4)?,
+        sha256: row.get(5)?,
+        rel_path: row.get(6)?,
+        created_at: row.get(7)?,
+        chat_id: row.get(8)?,
+        message_id: row.get(9)?,
+    })
+}

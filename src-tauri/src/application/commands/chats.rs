@@ -1,5 +1,5 @@
 use crate::domain::chat::{ChatSession, StoredChatMessage};
-use crate::infrastructure::sqlite;
+use crate::infrastructure::{sqlite, storage};
 use crate::state::AppState;
 use tauri::State;
 
@@ -17,6 +17,7 @@ pub fn create_chat(state: State<'_, AppState>) -> Result<ChatSession, String> {
 
 #[tauri::command]
 pub fn delete_chat(state: State<'_, AppState>, chat_id: String) -> Result<(), String> {
+    let attachments_dir = state.paths.attachments_dir();
     let conn = state.db.lock().map_err(|e| e.to_string())?;
     if sqlite::get_chat(&conn, &chat_id)
         .map_err(|e| e.to_string())?
@@ -24,7 +25,13 @@ pub fn delete_chat(state: State<'_, AppState>, chat_id: String) -> Result<(), St
     {
         return Err("Чат не найден.".into());
     }
-    sqlite::delete_chat(&conn, &chat_id).map_err(|e| e.to_string())
+    let rel_paths = sqlite::delete_files_for_chat(&conn, &chat_id).map_err(|e| e.to_string())?;
+    sqlite::delete_chat(&conn, &chat_id).map_err(|e| e.to_string())?;
+    drop(conn);
+    for rel in rel_paths {
+        let _ = storage::remove_file_bytes(&attachments_dir, &rel);
+    }
+    Ok(())
 }
 
 #[tauri::command]

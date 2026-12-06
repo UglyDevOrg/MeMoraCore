@@ -9,6 +9,7 @@ use application::commands::{
     list_provider_models, list_providers, memory_graph, mock_memory_graph,
     prepare_chat_attachments, save_provider, set_active_provider, set_model, test_provider,
 };
+use infrastructure::storage::{migrate_legacy_db, AppPaths};
 use state::AppState;
 use std::sync::Mutex;
 use tauri::Manager;
@@ -18,11 +19,12 @@ pub fn run() {
     tauri::Builder::default()
         .setup(|app| {
             let data_dir = app.path().app_data_dir().expect("app data dir");
-            std::fs::create_dir_all(&data_dir).expect("create app data dir");
-            let db_path = data_dir.join("memora.db");
-            let conn = infrastructure::sqlite::open(&db_path).expect("open sqlite database");
+            let paths = AppPaths::ensure(data_dir.clone()).expect("create app storage dirs");
+            migrate_legacy_db(&data_dir, &paths.db_path()).expect("migrate legacy database");
+            let conn = infrastructure::sqlite::open(&paths.db_path()).expect("open sqlite database");
             app.manage(AppState {
                 db: Mutex::new(conn),
+                paths,
             });
             Ok(())
         })
